@@ -1,49 +1,62 @@
 package com.thescene.app
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.thescene.app.data.Session
-import com.thescene.app.ui.SceneNavHost
-import com.thescene.app.ui.screens.AuthScreen
-import com.thescene.app.ui.theme.SceneTheme
+import com.google.android.gms.ads.MobileAds
+import com.thescene.app.model.SceneModel
+import com.thescene.app.view.MainView
+import com.thescene.app.view.SceneTheme
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        val repository = (application as SceneApp).repository
+// Controller for View 1 (the feed). It owns the shared Model that every Activity uses.
+class MainActivity : ComponentActivity( ) {
+
+    override fun onCreate( savedInstanceState : Bundle? ) {
+        super.onCreate( savedInstanceState )
+        enableEdgeToEdge( )
+        MobileAds.initialize( this )
+        val model : SceneModel = getModel( this )
+
         setContent {
-            SceneTheme {
-                CompositionLocalProvider(LocalRepo provides repository) {
-                    Surface(Modifier.fillMaxSize()) { SceneRoot() }
+            val uiState by model.uiState.collectAsState( )
+            SceneTheme( uiState.accentIndex ) {
+                Surface {
+                    MainView( model,
+                        onOpenEvent = { id -> openEvent( id ) },
+                        onPost = { goTo( PostActivity::class.java ) },
+                        onMap = { goTo( MapActivity::class.java ) },
+                        onSettings = { goTo( SettingsActivity::class.java ) } )
                 }
             }
         }
     }
-}
 
-@Composable
-private fun SceneRoot() {
-    val session by LocalRepo.current.session.collectAsStateWithLifecycle()
-    when (val s = session) {
-        Session.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-        Session.SignedOut -> AuthScreen()
-        is Session.SignedIn -> CompositionLocalProvider(LocalUser provides s.user) {
-            SceneNavHost()
+    // Data passed to View 2: the Model remembers which event was picked
+    fun openEvent( eventId : String ) {
+        getModel( this ).selectEvent( eventId )
+        goTo( EventActivity::class.java )
+    }
+
+    fun goTo( activityClass : Class<*> ) {
+        val myIntent : Intent = Intent( this, activityClass )
+        this.startActivity( myIntent )
+        overridePendingTransition( R.anim.slide_in_right, R.anim.fade_out )
+    }
+
+    companion object {
+        // Shared by all Activities (same idea as MainActivity.mortgage in the Mortgage app)
+        lateinit var model : SceneModel
+
+        fun getModel( context : Context ) : SceneModel {
+            if( !::model.isInitialized )
+                model = SceneModel( context.applicationContext )
+            return model
         }
     }
 }

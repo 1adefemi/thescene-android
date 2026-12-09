@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">The Scene</string>
+    <string name="back">Back</string>
+    <string name="map_legend">Red: saved · Orange: orgs you follow · Blue: everything else</string>
 </resources>
