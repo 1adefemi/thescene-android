@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.TheScene" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/scene_bg</item>
+    </style>
+    <color name="scene_bg">#FFFFFBFA</color>
+    <color name="scene_primary">#FFE8364A</color>
+</resources>
