@@ -6,10 +6,7 @@ The Scene is the easiest way to know what's happening on campus. Student orgs po
 
 1. **Firebase (Realtime Database):** create the project, add an Android app with package `com.thescene.app`, then **create the Realtime Database first** and **download `google-services.json` after that**. If you download it before creating the database, the file has no database URL and the app can't connect. Put the file in `app/`.
 2. **Database rules:** in the Firebase console go to Realtime Database → Rules and paste `database.rules.json`. Test mode also works for the demo.
-3. **Google Maps key:** add this line to `local.properties` in the project root (the same file that has `sdk.dir`):
-   ```
-   MAPS_API_KEY=your_key_here
-   ```
+3. **Google Maps key:** already set up. A shared team key is in `gradle.properties` (restricted to Maps SDK for Android), so the map works after a pull. To use your own key, put `MAPS_API_KEY=...` in `local.properties`; it overrides the shared one.
 4. Sync Gradle and run the `app` configuration.
 5. In the app, open **Settings → Add sample campus events to the database** so the feed and map have data for the demo.
 
