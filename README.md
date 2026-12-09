@@ -45,4 +45,7 @@ users/
 
 | Member | % |
 |---|---|
-|  |  |
+| Peter Njoroge | 25% |
+| Oluwatoyin Olaniyi | 25% |
+| Jamal Bundu | 25% |
+| Oluwafemi Ogundahunsi | 25% |
