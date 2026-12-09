@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "events": {
+      ".read": true,
+      "$eventId": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['title', 'orgName', 'startAt', 'endAt']) || newData.child('savedCount').isNumber() || !newData.exists()"
+      }
+    },
+    "users": {
+      "$username": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

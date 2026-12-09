@@ -1,69 +1,48 @@
-# The Scene (Android)
+# The Scene: CMSC 436 Group Project
 
-Everything happening on campus, in one place. Orgs post events in about a minute; students scroll one feed, follow orgs, save events, and send them to friends so they actually go together.
+The Scene is the easiest way to know what's happening on campus. Student orgs post events in about a minute. Students scroll everything in one place, follow the orgs they like, save events, and email them to friends so they actually go together.
 
-Kotlin · Jetpack Compose (Material 3) · Navigation Compose · Firebase Auth, Firestore & Storage · Coil
+## Setup
 
-## Run it (demo mode, no setup)
+1. **Firebase (Realtime Database):** create the project, add an Android app with package `com.thescene.app`, then **create the Realtime Database first** and **download `google-services.json` after that**. If you download it before creating the database, the file has no database URL and the app can't connect. Put the file in `app/`.
+2. **Database rules:** in the Firebase console go to Realtime Database → Rules and paste `database.rules.json`. Test mode also works for the demo.
+3. **Google Maps key:** add this line to `local.properties` in the project root (the same file that has `sdk.dir`):
+   ```
+   MAPS_API_KEY=your_key_here
+   ```
+4. Sync Gradle and run the `app` configuration.
+5. In the app, open **Settings → Add sample campus events to the database** so the feed and map have data for the demo.
 
-1. Open this folder in Android Studio (Ladybug or newer) and let Gradle sync.
-2. Run the `app` configuration on an emulator or phone (Android 9+).
+Without `google-services.json`, the app still runs, using built-in sample data.
 
-With no Firebase config, the app runs on an in-memory **demo backend** full of sample orgs and events. Sign in with any email and password. In demo mode you're the admin of *Coding Club*, so you can post events right away. To test friends, add `@sam`.
+## How each requirement is met
 
-## Go live with Firebase
+| # | Requirement | Where |
+|---|---|---|
+| 1 | App icon | `res/drawable/ic_launcher_foreground.xml` (adaptive icon) |
+| 2 | MVC | **Model:** `model/` (`SceneModel`, `SceneUiState`, `Event`). **Views:** `view/` (composables). **Controllers:** the 5 Activities |
+| 3 | All data through the Model | Views read only `model.uiState` (`collectAsState`) and change data only by calling `SceneModel` methods |
+| 4 | At least 3 views | Feed (`MainView`), Event (`EventView`), Post (`PostView`), Settings (`SettingsView`), Map (`activity_map.xml`) |
+| 5 | Shared data between views | The Model is shared through `MainActivity.model` (companion object). Tapping an event in the feed calls `selectEvent(id)`, and `EventView` and `MapActivity` read `selectedEvent` |
+| 6 | Local persistent data | `SharedPreferences` in `SceneModel`: username, accent color, slider day range, followed orgs |
+| 7 | Remote persistent data | Firebase Realtime Database: `events/<id>` (crowd-sourced events from every org) and `users/<username>/saved` (saved events plus a live `savedCount`). Read with `ValueEventListener` |
+| 8 | 2 new GUI components | **Slider** (feed day range), **DatePicker** and **TimePicker** (post form). Also Switch and FilterChip |
+| 9 | Listener on a new component | The Slider's `onValueChange` refilters the feed live, updates the event count and saves the value to `SharedPreferences` |
+| 10 | App / hardware / Google services | **Email** intent (send an event to friends), **GPS** (`FusedLocationProviderClient` pins an event to where you are), **Google Maps** (all upcoming events as colored markers) |
+| 12 | Advertising | Google test banner ad (`view/BannerAd.kt`) at the bottom of the feed |
 
-1. Create a project at console.firebase.google.com and add an **Android app** with package name `com.thescene.app`.
-2. Download `google-services.json` into `app/`. The build detects it and switches the app to the live backend automatically.
-3. In the console turn on:
-   - **Authentication** → Email/Password
-   - **Firestore Database** (production mode)
-   - **Storage** (for event flyers)
-4. Deploy the security rules: `npm i -g firebase-tools && firebase login && firebase use <project-id> && firebase deploy --only firestore:rules,storage`. You can also paste `firebase/firestore.rules` and `firebase/storage.rules` into the console.
+## Database layout
 
-No composite indexes are needed.
+```
+events/
+  <eventId>: title, orgName, description, category, location,
+             latitude, longitude, startAt, endAt (ms), freeFood, postedBy, savedCount
+users/
+  <username>/saved/<eventId>: true
+```
 
-## What's in it
+## Group participation
 
-| Feature | Where |
+| Member | % |
 |---|---|
-| One feed of upcoming events, grouped by day, with search and filters (Today, This week, Free food, categories) | Discover tab |
-| "Live now" and "Free food" badges, plus which of your friends saved each event | Event cards |
-| Follow orgs and see their events first | Following tab, org pages, Browse orgs |
-| Save events; past ones drop off automatically | Saved tab |
-| Send an event to friends' in-app inboxes with a note, or share it to any chat app | Event → Send to friends |
-| Inbox of events friends sent you, with unread badges | Inbox tab |
-| Add friends by username | Profile → Friends |
-| Create an org and post events (flyer, category, time, place, free-food toggle) | Profile → Create an org, Post event button |
-| Add to calendar, share links (`thescene://event/{id}`), delete your own org's events | Event screen |
-
-## Code map
-
-```
-app/src/main/java/com/thescene/app/
-  SceneApp.kt              picks FirebaseRepository or DemoRepository at startup
-  MainActivity.kt          auth gate → nav host
-  data/                    models, SceneRepository interface, Demo + Firebase implementations
-  ui/SceneNavHost.kt       routes, bottom bar, deep link
-  ui/screens/              Auth, Discover, Following/Saved/Inbox, Event, Org, Profile/Friends, Post
-  ui/components/           event card, avatars, empty states
-  util/Util.kt             date formatting, share and calendar intents, toast-on-error runner
-firebase/                  Firestore and Storage security rules
-```
-
-## Data model (Firestore)
-
-- `users/{uid}`: name, username, email, followingOrgIds, savedEventIds, friendIds
-- `users/{uid}/inbox/{id}`: events friends sent (only friends can write, only the owner can read)
-- `usernames/{name}`: claims a username once, so usernames stay unique
-- `orgs/{id}`: name, description, category, adminIds, followerCount
-- `events/{id}`: org, title, description, category, location, startAt/endAt (epoch ms), freeFood, imageUrl, savedCount
-
-Only org admins can create, edit or delete their org's events. Anyone signed in can change the save and follow counters, but only by ±1.
-
-## Next steps worth doing
-
-- Push notifications (FCM + a Cloud Function) when a followed org posts or a friend sends you something
-- Restrict sign-up to your school's email domain (Auth blocking function or a rules check on `request.auth.token.email`)
-- An `https://` App Link for shared events, so links open in the app from any messenger
-- Org verification, so only real student orgs can post
+|  |  |
